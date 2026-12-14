@@ -1,0 +1,38 @@
+name: Gateway and offline installation
+on: workflow_dispatch
+permissions:
+  actions: read
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49232393752
+          name: runtime
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49232731056
+          name: extra
+      - run: |
+          export TRIM_APPDEST="$PWD" TRIM_PKGVAR="$PWD/var" TRIM_DATA_ACCESSIBLE_PATHS="$PWD/models"
+          mkdir models
+          sha256sum *.tar.gz > native.sha256
+          sh main.sh setup
+          for b in var/runtime/*/*/bin/basalt; do
+            "$b" --version
+            PYTHONPATH="$PWD/var/runtime/deps" "$b" serve --python "$PWD/var/runtime/python/bin/python3" --help > help.txt
+            head -4 help.txt
+          done
+          sh main.sh start || (cat var/service.log; exit 1)
+          pip install playwright pillow
+          python test.py
+          sh main.sh stop
+      - uses: actions/upload-artifact@v4
+        with:
+          name: guide
+          path: guide/

@@ -1,0 +1,4 @@
+const originalFetch=window.fetch.bind(window);
+const mapped=x=>{const u=new URL(x,location.href);if(u.origin===location.origin&&!u.pathname.startsWith('/app/basalt/engine/'))u.pathname='/app/basalt/engine'+u.pathname;return u.href};
+window.fetch=(x,o)=>{let req=new Request(x instanceof Request?new Request(mapped(x.url),x):mapped(x),o);if(new URL(req.url).origin===location.origin)req.headers.set('X-Basalt-Fnos',parent.document.querySelector('meta[name=token]').content);return originalFetch(req)};
+const Stream=window.EventSource;window.EventSource=class extends Stream{constructor(x,o){super(mapped(x),o)}};

@@ -1,0 +1,44 @@
+import os,socket,subprocess,http.client,threading,json
+from pathlib import Path
+from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
+from playwright.sync_api import sync_playwright
+from PIL import Image
+class Connection(http.client.HTTPConnection):
+ def connect(self):
+  self.sock=socket.socket(socket.AF_UNIX);self.sock.connect('app.sock')
+class Gateway(BaseHTTPRequestHandler):
+ def forward(self):
+  c=Connection('internal')
+  c.request(self.command,self.path,self.rfile.read(int(self.headers.get('Content-Length',0))),{**dict(self.headers),'Host':'internal','X-Trim-Userid':'1000','X-Trim-Isadmin':'true'})
+  r=c.getresponse();self.send_response(r.status);self.send_header('Content-Type',r.getheader('Content-Type'));self.end_headers();self.wfile.write(r.read());c.close()
+ do_GET=do_POST=forward
+s=ThreadingHTTPServer(('127.0.0.1',0),Gateway)
+threading.Thread(target=s.serve_forever,daemon=True).start()
+d=Path('guide');d.mkdir(exist_ok=True)
+icon=Image.open(next(Path('var/runtime/basalt').rglob('apple-touch-icon.png')))
+for size in [64,256]:icon.resize((size,size)).save(d/f'{size}.png')
+with sync_playwright() as pw:
+ b=pw.chromium.launch(channel='chrome',args=['--no-sandbox'])
+ page=b.new_page(viewport={'width':1280,'height':800})
+ page.on('pageerror',lambda e:print(e))
+ page.set_default_timeout(6000)
+ page.goto(f'http://127.0.0.1:{s.server_port}/app/basalt/')
+ page.click('#skip')
+ page.wait_for_function("document.querySelector('#badge').textContent.length>0")
+ for i,j in enumerate([0,2,3,4,5]):
+  page.locator('nav button').nth(j).click()
+  page.screenshot(path=str(d/f'{i}.jpg'))
+ page.locator('nav button').nth(2).click()
+ page.fill('#mirror','https://example.com');page.click('#add')
+ page.wait_for_function("document.querySelector('#source').value==='https://example.com'")
+ for op in ['stop','start']:subprocess.run(['sh','main.sh',op],check=True)
+ page.reload()
+ page.wait_for_function("document.querySelector('#source').value==='https://example.com'")
+ page.select_option('#source','https://huggingface.co')
+ page.wait_for_function("document.querySelector('#remove').disabled")
+ page.select_option('#source','https://example.com')
+ page.wait_for_function("!document.querySelector('#remove').disabled")
+ page.click('#remove')
+ page.wait_for_function("document.querySelector('#source').options.length===1")
+ assert page.locator('#source').input_value()=='https://huggingface.co'
+ b.close()
