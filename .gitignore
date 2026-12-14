@@ -1,0 +1,5 @@
+.private/
+pack/
+*.fpk
+*.tar.gz
+__pycache__/

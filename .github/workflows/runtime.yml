@@ -1,0 +1,21 @@
+name: Native runtime
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: |
+          mkdir runtime
+          uv python install 3.12 --install-dir "$PWD/py"
+          cp -a "$(find py -mindepth 1 -maxdepth 1 -type d -name 'cpython-3.12.*' | head -1)" runtime/python
+          python3 runtime.py
+          tar czf native.tar.gz -C runtime .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runtime
+          path: native.tar.gz
+          compression-level: 0
