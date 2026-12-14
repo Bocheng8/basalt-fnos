@@ -139,6 +139,7 @@ class Handler(BaseHTTPRequestHandler):
    target=self.path
   else:
    if self.headers.get('X-Trim-Isadmin')!='true' or not self.headers.get('X-Trim-Userid','').isdigit() or self.headers.get('Sec-Fetch-Site') in ('cross-site','same-site'):return self.send_error(403)
+   if route==P.rstrip('/'):route=P
    if not route.startswith(P):return self.send_error(404)
    path=route[len(P):]
    if path.startswith('engine/'):target=self.path[len(P+'engine'):]
@@ -149,7 +150,7 @@ class Handler(BaseHTTPRequestHandler):
     if not f.is_file():return self.send_error(404)
     return self.reply(f.read_bytes().replace(b'__TOKEN__',token.encode()) if path=='index.html' else f.read_bytes(),{'.js':'text/javascript','.html':'text/html; charset=utf-8','.css':'text/css','.jpg':'image/jpeg','.png':'image/png'}[f.suffix])
    elif path!='action':return self.send_error(404)
-   if self.command=='POST' and self.headers.get('X-Basalt-Fnos')!=token:return self.send_error(403)
+   if self.command=='POST' and self.headers.get('X-Basalt-Fnos')!=token:return self.reply({'error':'服务已重启，请刷新窗口'},status=403)
   n=int(self.headers.get('Content-Length',0))
   if not 0<=n<=64*1024**2:return self.send_error(413)
   body=self.rfile.read(n)
@@ -159,7 +160,7 @@ class Handler(BaseHTTPRequestHandler):
   if not proc or proc.poll()!=None:return self.reply({'error':'请先加载模型'},status=503)
   c=http.client.HTTPConnection('127.0.0.1',port,timeout=1800)
   try:
-   c.request(self.command,target,body,{'Content-Type':self.headers.get('Content-Type','application/json'),'Accept':self.headers.get('Accept','*/*')})
+   c.request(self.command,target,body,{'Via':'1.1 basalt-fnos','Content-Type':self.headers.get('Content-Type','application/json'),'Accept':self.headers.get('Accept','*/*')})
    r=c.getresponse();mime=r.getheader('Content-Type','application/octet-stream')
    if not lan and 'text/html' in mime:
     html=r.read().replace(b'<head>',b'<head><script src="/app/basalt/bridge.js"></script>',1)

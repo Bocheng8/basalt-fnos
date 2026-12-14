@@ -12,7 +12,7 @@ function options(k,items,v){id(k).replaceChildren(...items.map(x=>new Option(x,x
 async function call(op='status',extra={},init=false){
  try{
  const res=await fetch('action',{method:'POST',headers:{'Content-Type':'application/json','X-Basalt-Fnos':$('meta[name=token]').content},body:JSON.stringify({op,...extra})});
- const s=await res.json();if(s.error)throw Error(s.error);
+ const s=await res.json();if(res.status===403&&state){location.reload();return}if(s.error)throw Error(s.error);
  const o=s.opt;
  if(init||!state||op==='save'){options('root',s.roots,o.root);for(let k of fields)id(k)[k==='lan'?'checked':'value']=o[k]}
  if(!state||op!=='status')options('source',o.sources,o.source);

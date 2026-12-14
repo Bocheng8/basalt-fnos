@@ -3,4 +3,4 @@ pack/
 *.fpk
 *.tar.gz
 __pycache__/
-web/guide/*.jpg
+

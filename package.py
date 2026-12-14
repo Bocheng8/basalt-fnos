@@ -31,5 +31,5 @@ for f in ['main.sh','server.py','sources.py','native.tar.gz','extra.tar.gz','LIC
 def sha(f):
  with open(f,'rb') as stream:return hashlib.file_digest(stream,'sha256').hexdigest()
 (p/'app/native.sha256').write_bytes(''.join(sha(f)+'  '+f+'\n' for f in ['native.tar.gz','extra.tar.gz']).encode())
-subprocess.run([sys.argv[1],'build','--directory',str(p),*sys.argv[2:]],check=True)
+subprocess.run([sys.argv[1],'build','--directory',str(p),*[str(Path(x).resolve()) if not x.startswith('--') else x for x in sys.argv[2:]]],check=True)
 Path('basalt.fpk.sha256').write_bytes((sha('basalt.fpk')+'  basalt.fpk\n').encode())
