@@ -1,0 +1,36 @@
+#!/bin/sh
+set -eu
+umask 077
+cd "$TRIM_APPDEST"
+v="$TRIM_PKGVAR"
+r="$v/runtime"
+alive(){
+ test -s "$v/pid" && grep -Fq "$TRIM_APPDEST/server.py" "/proc/$(cat "$v/pid")/cmdline" 2>/dev/null
+}
+case "$1" in
+setup)
+ mkdir -p "$v"
+ sha256sum -c native.sha256
+ mkdir -p "$v/staging.$$"
+ tar xzf native.tar.gz -C "$v/staging.$$"
+ test ! -e "$r" || mv "$r" "$v/previous.$$"
+ mv "$v/staging.$$" "$r"
+ ;;
+status) alive && exit 0 || exit 3;;
+stop)
+ if alive; then
+ kill "$(cat "$v/pid")"
+ for i in $(seq 1 40); do alive || exit 0; sleep 1; done
+ exit 1
+ fi;;
+configure)
+ if alive; then /bin/sh main.sh stop; exec /bin/sh main.sh start; fi;;
+start)
+ alive && exit 0
+ export PYTHONPATH="$r/libs"
+ nohup "$r/python/bin/python3" "$TRIM_APPDEST/server.py" >>"$v/service.log" 2>&1 </dev/null &
+ echo $! > "$v/pid"
+ for i in $(seq 1 60); do alive || exit 1; test ! -S app.sock || exit 0; sleep .2; done
+ exit 1;;
+*) exit 1;;
+esac

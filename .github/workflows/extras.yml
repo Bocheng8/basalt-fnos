@@ -1,0 +1,33 @@
+name: ABI and engine verification
+on: workflow_dispatch
+permissions:
+  actions: read
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49232393752
+          name: runtime
+      - uses: astral-sh/setup-uv@v6
+      - run: |
+          mkdir r extra
+          tar xzf native.tar.gz -C r
+          ls r/ada/*/serve
+          cat r/ada/*/pyproject.toml | head -70
+          python3 abi.py "$PWD" "$PWD/extra"
+          uv pip install --target extra/deps --python r/python/bin/python3 -r r/basalt/*/requirements.txt
+          apt-get download patchelf
+          dpkg-deb -x patchelf*.deb extra
+          for b in r/*/*/bin/basalt; do
+            extra/abi/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2 --library-path "$PWD/extra/abi/usr/lib/x86_64-linux-gnu:$PWD/r/libs/nvidia/cu13/lib" "$b" --version
+          done
+          tar czf extra.tar.gz -C extra .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extra
+          path: extra.tar.gz
