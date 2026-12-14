@@ -19,7 +19,7 @@ icon=Image.open(next(Path('var/runtime/basalt').rglob('apple-touch-icon.png')))
 for size in [64,256]:icon.resize((size,size)).save(d/f'{size}.png')
 with sync_playwright() as pw:
  b=pw.chromium.launch(args=['--no-sandbox'])
- page=b.new_page(viewport={'width':1280,'height':800})
+ page=b.new_page(viewport={'width':1600,'height':1050})
  page.on('pageerror',lambda e:print(e))
  page.set_default_timeout(6000)
  page.goto(f'http://127.0.0.1:{s.server_port}/app/basalt/')

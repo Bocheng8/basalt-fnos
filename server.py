@@ -92,7 +92,7 @@ def status():
      if json.load(r).get('loaded'):state='已加载'
    except Exception:pass
  mem=dict((k,int(v.split()[0])) for k,v in (line.split(':') for line in Path('/proc/meminfo').read_text().splitlines()))
- return dict(opt=opt,roots=list(map(str,roots)),models=models() if opt['root'] else [],current=current,state=state,gpus=gpus(),log=tail,progress=progress,ram=mem['MemAvailable']//1024,disk=shutil.disk_usage(opt['root'] or V).free//2**30)
+ return dict(opt=dict(opt),roots=list(map(str,roots)),models=models() if opt['root'] else [],current=current,state=state,gpus=gpus(),log=tail,progress=progress,ram=mem['MemAvailable']//1024,disk=shutil.disk_usage(opt['root'] or V).free//2**30)
 def action(x):
  global progress,api
  with lock:
