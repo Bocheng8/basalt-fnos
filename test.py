@@ -42,4 +42,8 @@ with sync_playwright() as pw:
  page.click('#remove')
  page.wait_for_function("document.querySelector('#source').options.length===1")
  assert page.locator('#source').input_value()=='https://huggingface.co'
+ page.locator('footer button').first.click()
+ assert page.locator('h1').inner_text()=='监控'
+ page.locator('footer button').last.click()
+ assert page.locator('#qr img').count()==3 and page.locator('#qr').is_visible()
  b.close()
