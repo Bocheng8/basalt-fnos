@@ -18,7 +18,7 @@ d=Path('guide');d.mkdir(exist_ok=True)
 icon=Image.open(next(Path('var/runtime/basalt').rglob('apple-touch-icon.png')))
 for size in [64,256]:icon.resize((size,size)).save(d/f'{size}.png')
 with sync_playwright() as pw:
- b=pw.chromium.launch(channel='chrome',args=['--no-sandbox'])
+ b=pw.chromium.launch(args=['--no-sandbox'])
  page=b.new_page(viewport={'width':1280,'height':800})
  page.on('pageerror',lambda e:print(e))
  page.set_default_timeout(6000)

@@ -35,7 +35,7 @@ start)
  export PYTHONPATH="$r/libs"
  nohup "$r/python/bin/python3" "$TRIM_APPDEST/server.py" >>"$v/service.log" 2>&1 </dev/null &
  echo $! > "$v/pid"
- for i in $(seq 1 60); do alive || exit 1; test ! -S app.sock || exit 0; sleep .2; done
+ for i in $(seq 1 60); do sleep .1; kill -0 "$!" || exit 1; if test -S app.sock && alive; then exit 0; fi; sleep .2; done
  exit 1;;
 *) exit 1;;
 esac

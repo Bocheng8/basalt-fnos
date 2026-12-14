@@ -28,9 +28,10 @@ jobs:
             PYTHONPATH="$PWD/var/runtime/deps" "$b" serve --python "$PWD/var/runtime/python/bin/python3" --help > help.txt
             head -4 help.txt
           done
-          sh main.sh start || (cat var/service.log; exit 1)
+          sh -x main.sh start || (cat var/service.log; exit 1)
           pip install playwright pillow
-          python test.py
+          python -m playwright install chromium
+          python test.py || (tail -30 var/service.log; exit 1)
           sh main.sh stop
       - uses: actions/upload-artifact@v4
         with:
