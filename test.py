@@ -33,6 +33,7 @@ with sync_playwright() as pw:
  page.wait_for_function("document.querySelector('#source').value==='https://example.com'")
  for op in ['stop','start']:subprocess.run(['sh','main.sh',op],check=True)
  page.reload()
+ page.locator('nav button').nth(2).click()
  page.wait_for_function("document.querySelector('#source').value==='https://example.com'")
  page.select_option('#source','https://huggingface.co')
  page.wait_for_function("document.querySelector('#remove').disabled")

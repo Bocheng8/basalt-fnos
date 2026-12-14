@@ -10,6 +10,7 @@ alive(){
 case "$1" in
 setup)
  mkdir -p "$v"
+ if test -f "$r/.manifest" && cmp -s native.sha256 "$r/.manifest"; then exit 0; fi
  sha256sum -c native.sha256
  mkdir -p "$v/staging.$$"
  tar --no-same-owner -xzf native.tar.gz -C "$v/staging.$$"
@@ -18,6 +19,7 @@ setup)
  for binary in "$stage"/basalt/*/bin/basalt* "$stage"/ada/*/bin/basalt*; do
    "$stage/usr/bin/patchelf" --set-interpreter "$r/abi/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2" --set-rpath "$r/abi/usr/lib/x86_64-linux-gnu:$r/libs/nvidia/cu13/lib" --force-rpath "$binary"
  done
+ cp native.sha256 "$stage/.manifest"
  test ! -e "$r"  || mv "$r" "$v/previous.$$"
  mv "$v/staging.$$" "$r"
  ;;
